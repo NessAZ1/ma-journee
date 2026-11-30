@@ -219,6 +219,28 @@
       <h1>Mes lieux, mes habitudes, mes agendas</h1>
     </header>
 
+    <div class="box pro" id="proBox" hidden>
+      <h2>Ma Journée Pro</h2>
+      <p class="hint" id="proStatus">Le serveur Pro n'est pas encore installé.</p>
+      <label for="proCode">Code Pro</label>
+      <div class="searchrow">
+        <input id="proCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ton code d'accès">
+        <button type="button" class="btn" id="proCodeBtn">Valider</button>
+      </div>
+      <label class="check"><input type="checkbox" id="proAI"> Assistant IA (Claude) : il comprend n'importe quelle phrase</label>
+      <label class="check"><input type="checkbox" id="proMask" checked> Masquer mes rendez-vous médicaux à l'IA</label>
+      <label class="check"><input type="checkbox" id="proPush"> Rappels de départ même app fermée</label>
+      <button type="button" class="btn block" id="proPushTest" hidden>Envoyer une notification d'essai</button>
+      <details>
+        <summary>Ce qui passe par le serveur</summary>
+        <ul class="howto">
+          <li><strong>Assistant IA :</strong> ta demande et ton planning des 7 prochains jours (titres, heures, noms des lieux, prénoms de tes proches) sont envoyés à Claude (Anthropic) pour te répondre. Les rendez-vous médicaux peuvent être masqués. Les numéros de téléphone ne sont jamais envoyés.</li>
+          <li><strong>Rappels :</strong> le serveur ne reçoit que des horaires. Le texte des rappels reste sur ton téléphone.</li>
+          <li>Rien n'est fait sans ta validation, et ton planning reste enregistré sur ton téléphone.</li>
+        </ul>
+      </details>
+    </div>
+
     <div class="box" id="placesBox">
       <h2>Mes lieux</h2>
       <p class="hint">Enregistre-les une fois : les trajets, les modèles, l'ajout rapide et l'assistant les utilisent tout seuls.</p>
@@ -261,28 +283,6 @@
       <button type="button" class="btn block" id="notifBtn">Activer les rappels</button>
       <p class="hint">Pour être prévenu <strong>même quand l'app est fermée</strong> : ajoute tes 7 prochains jours à l'agenda de ton téléphone. Chaque étape arrive avec son alerte « Il est temps de partir ».</p>
       <button type="button" class="btn primary block" id="icsWeekBtn">Ajouter ma semaine à l'agenda du téléphone</button>
-    </div>
-
-    <div class="box pro" id="proBox" hidden>
-      <h2>Ma Journée Pro</h2>
-      <p class="hint" id="proStatus">Le serveur Pro n'est pas encore installé.</p>
-      <label for="proCode">Code Pro</label>
-      <div class="searchrow">
-        <input id="proCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ton code d'accès">
-        <button type="button" class="btn" id="proCodeBtn">Valider</button>
-      </div>
-      <label class="check"><input type="checkbox" id="proAI"> Assistant IA (Claude) : il comprend n'importe quelle phrase</label>
-      <label class="check"><input type="checkbox" id="proMask" checked> Masquer mes rendez-vous médicaux à l'IA</label>
-      <label class="check"><input type="checkbox" id="proPush"> Rappels de départ même app fermée</label>
-      <button type="button" class="btn block" id="proPushTest" hidden>Envoyer une notification d'essai</button>
-      <details>
-        <summary>Ce qui passe par le serveur</summary>
-        <ul class="howto">
-          <li><strong>Assistant IA :</strong> ta demande et ton planning des 7 prochains jours (titres, heures, noms des lieux, prénoms de tes proches) sont envoyés à Claude (Anthropic) pour te répondre. Les rendez-vous médicaux peuvent être masqués. Les numéros de téléphone ne sont jamais envoyés.</li>
-          <li><strong>Rappels :</strong> le serveur ne reçoit que des horaires. Le texte des rappels reste sur ton téléphone.</li>
-          <li>Rien n'est fait sans ta validation, et ton planning reste enregistré sur ton téléphone.</li>
-        </ul>
-      </details>
     </div>
 
     <div class="box">
