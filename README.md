@@ -21,7 +21,9 @@ Avec le serveur Pro (dossier `organisateur-api`, à installer une fois sur Cloud
 - un **assistant IA (Claude)** qui comprend n'importe quelle phrase et propose des actions, que l'utilisateur confirme ;
 - des **rappels « Il est temps de partir » même app fermée** : le serveur ne reçoit que des horaires.
 
-L'adresse du serveur se règle dans `config.js`. Tant qu'elle est vide, l'app fonctionne en mode simple et le bloc Pro n'apparaît pas.
+On active Pro avec **« Continuer avec Google »** (les adresses autorisées sont choisies sur le serveur) ou avec un code d'accès.
+
+L'adresse du serveur et l'identifiant Google se règlent dans `config.js`. Tant que l'adresse est vide, l'app fonctionne en mode simple et le bloc Pro n'apparaît pas.
 
 ## Lancer en local
 

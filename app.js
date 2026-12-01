@@ -3570,7 +3570,15 @@
     if (!s.pro || typeof s.pro !== 'object') s.pro = { code: '', ok: false, ai: false, mask: true, push: false, device: '' };
     return s.pro;
   }
-  function proOn() { return !!(proUrl() && pro().ok && pro().code); }
+  // Identifiant client Google (public) : la connexion « Continuer avec Google » n'apparaît que s'il est réglé
+  function googleClientId() {
+    var id = '';
+    try { id = localStorage.getItem('mj.googleClientId') || ''; } catch (e) { id = ''; }
+    if (!id && self.MJ_CONFIG && self.MJ_CONFIG.googleClientId) id = self.MJ_CONFIG.googleClientId;
+    return String(id);
+  }
+  // Pro est actif avec une session Google ou un code d'accès validé
+  function proOn() { var p = pro(); return !!(proUrl() && p.ok && (p.session || p.code)); }
   function proAIOn() { return proOn() && !!pro().ai; }
   function proPushOn() { return proOn() && !!pro().push; }
   function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!window.caches; }
@@ -3578,8 +3586,9 @@
   function proFetch(path, body) {
     var base = proUrl();
     if (!base) return Promise.reject(new Error('Serveur Pro non configuré.'));
-    var opts = body === undefined ? { method: 'GET' } :
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-MJ-Code': pro().code || '' }, body: JSON.stringify(body) };
+    var p = pro(), headers = { 'Content-Type': 'application/json' };
+    if (p.session) headers.Authorization = 'Bearer ' + p.session; else headers['X-MJ-Code'] = p.code || '';
+    var opts = body === undefined ? { method: 'GET' } : { method: 'POST', headers: headers, body: JSON.stringify(body) };
     var ctrl = window.AbortController ? new AbortController() : null, timer = null;
     if (ctrl) { opts.signal = ctrl.signal; timer = setTimeout(function () { ctrl.abort(); }, 90000); }
     return fetch(base + path, opts).then(function (r) {
@@ -3599,13 +3608,21 @@
     var box = $('#proBox'); if (!box) return;
     box.hidden = !proUrl();
     if (box.hidden) return;
-    var p = pro(), pushOk = pushSupported();
-    if (document.activeElement !== $('#proCode')) $('#proCode').value = p.code || '';
+    var p = pro(), pushOk = pushSupported(), gid = googleClientId(), signed = !!(p.session && p.email);
+    // Connexion avec Google en premier ; le code d'accès reste possible, replié
+    $('#proGoogle').hidden = !gid;
+    $('#proGoogleBtn').hidden = signed;
+    $('#proSigned').hidden = !signed;
+    if (signed) $('#proWho').textContent = 'Connecté·e : ' + p.email;
+    $('#proCodeBox').hidden = signed;
+    if (!gid) $('#proCodeBox').open = true;
+    if (document.activeElement !== $('#proCode')) $('#proCode').value = p.session ? '' : (p.code || '');
     $('#proAI').checked = !!p.ai; $('#proAI').disabled = !p.ok;
     $('#proMask').checked = p.mask !== false;
     $('#proPush').checked = !!p.push; $('#proPush').disabled = !p.ok || !pushOk;
     $('#proPushTest').hidden = !(p.ok && p.push);
-    var st = !p.ok ? 'Entre ton code Pro pour activer l\'assistant IA et les rappels même app fermée.' : 'Pro activé' + (p.ai ? ' : l\'assistant IA comprend tes demandes.' : '.');
+    var st = !p.ok ? (gid ? 'Connecte-toi avec Google pour activer l\'assistant IA et les rappels même app fermée.' : 'Entre ton code Pro pour activer l\'assistant IA et les rappels même app fermée.')
+      : 'Pro activé' + (p.ai ? ' : l\'assistant IA comprend tes demandes.' : '.');
     if (p.ok && !pushOk) st += /iPhone|iPad|iPod/.test(navigator.userAgent) ? ' Pour les rappels app fermée sur iPhone, ajoute d\'abord l\'app à l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil) et ouvre-la depuis là.' : ' Ce navigateur ne permet pas les rappels app fermée.';
     else if (p.ok && p.push) st += ' Rappels de départ actifs, même app fermée.';
     $('#proStatus').textContent = st;
@@ -3615,13 +3632,18 @@
     if (!code) { $('#proCode').focus(); toast('Entre ton code Pro.'); return; }
     btn.disabled = true; btn.textContent = 'Vérification…';
     var before = p.code; p.code = code;
+    var hadSession = p.session; p.session = ''; // un code remplace la connexion Google sur ce téléphone
     proFetch('/check', {}).then(function (d) {
       var first = !p.ok;
       p.ok = true; if (first) p.ai = !!d.ai;
+      p.email = ''; p.name = '';
       toast(d.ai ? 'Code Pro validé : l\'assistant IA est prêt.' : 'Code Pro validé. L\'assistant IA n\'est pas encore branché sur le serveur.');
     }, function (e) {
-      if (e.status === 401 || e.status === 503) { if (p.push) disablePush(); p.ok = false; p.ai = false; toast(e.status === 401 ? 'Code Pro invalide.' : e.message); }
-      else { p.code = before || code; toast('Serveur Pro injoignable. Vérifie ta connexion et réessaie.'); }
+      if (e.status === 401 || e.status === 503) {
+        if (hadSession) { p.session = hadSession; p.code = before; toast(e.status === 401 ? 'Code Pro invalide. Ta connexion Google reste active.' : e.message); }
+        else { if (p.push) disablePush(); p.ok = false; p.ai = false; toast(e.status === 401 ? 'Code Pro invalide.' : e.message); }
+      }
+      else { p.code = before || code; p.session = hadSession; toast('Serveur Pro injoignable. Vérifie ta connexion et réessaie.'); }
     }).then(function () { save(); btn.disabled = false; btn.textContent = 'Valider'; renderPro(); aiRender(); });
   });
   $('#proAI').addEventListener('change', function () {
@@ -3633,6 +3655,52 @@
     if (this.checked) enablePush(); else { disablePush(); toast('Rappels app fermée désactivés.'); }
   });
   $('#proPushTest').addEventListener('click', function () { pushTest(this); });
+
+  // ---------- « Continuer avec Google » ----------
+  // L'app part chez Google, qui la rappelle avec un jeton d'identité dans l'adresse (#id_token=…).
+  // Le serveur le vérifie et rend une session de 30 jours. Ni mot de passe ni clé secrète dans l'app.
+  function googleRedirectUri() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+  function googleStart() {
+    var gid = googleClientId(); if (!gid) return;
+    var a = new Uint8Array(18); crypto.getRandomValues(a);
+    var nonce = btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try { localStorage.setItem('mj.gauth', JSON.stringify({ nonce: nonce, at: Date.now() })); }
+    catch (e) { toast('Connexion impossible : ce navigateur bloque le stockage.'); return; }
+    var q = new URLSearchParams({ client_id: gid, redirect_uri: googleRedirectUri(), response_type: 'id_token', scope: 'openid email profile', nonce: nonce, state: nonce, prompt: 'select_account' });
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + q.toString());
+  }
+  function googleReturn() {
+    var h = location.hash.slice(1);
+    if (!/(^|&)state=/.test(h) || !/(^|&)(id_token|error)=/.test(h)) return false;
+    var q = new URLSearchParams(h);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* le jeton ne reste pas dans l'adresse */ }
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem('mj.gauth') || 'null'); localStorage.removeItem('mj.gauth'); } catch (e) { saved = null; }
+    if (!saved || q.get('state') !== saved.nonce || Date.now() - saved.at > 15 * 60 * 1000) { toast('Connexion Google non reconnue : recommence depuis Réglages.'); return true; }
+    if (q.get('error')) { toast(q.get('error') === 'access_denied' ? 'Connexion Google annulée.' : 'Connexion Google impossible (' + q.get('error') + ').'); return true; }
+    var p = pro();
+    toast('Connexion avec Google…');
+    proFetch('/auth/google', { id_token: q.get('id_token'), nonce: saved.nonce }).then(function (d) {
+      var first = !p.ok;
+      p.session = d.session; p.email = d.email; p.name = d.name || ''; p.code = ''; p.ok = true;
+      if (first) p.ai = !!d.ai;
+      save(); go('settings'); renderPro(); aiRender();
+      toast((p.name ? 'Bienvenue ' + p.name + ' : ' : '') + 'Ma Journée Pro est activé.');
+    }, function (e) {
+      go('settings'); renderPro();
+      toast(e.status ? e.message : 'Le serveur Pro ne répond pas : réessaie dans un instant.');
+    });
+    return true;
+  }
+  function googleSignOut() {
+    var p = pro();
+    if (p.push) disablePush(); // avant d'effacer la session, pour se désinscrire auprès du serveur
+    p.session = ''; p.email = ''; p.name = ''; p.ok = false; p.ai = false;
+    save(); renderPro(); aiRender();
+    toast('Tu es déconnecté·e de Ma Journée Pro sur ce téléphone.');
+  }
+  $('#proGoogleBtn').addEventListener('click', googleStart);
+  $('#proSignOut').addEventListener('click', googleSignOut);
 
   // ---------- Ce que l'IA reçoit : le planning des 7 prochains jours, sans numéros ni adresses ----------
   var MED_RE = /\b(medecin|medical|medicale|docteur|dr|doctolib|dentiste|orthodontiste|hopital|clinique|radio|radiologie|irm|scanner|echographie|echo|mammographie|prise de sang|bilan sanguin|laboratoire|labo|analyses?|kine|kinesitherapeute|osteo|osteopathe|ophtalmo|ophtalmologue|orthoptiste|dermato|dermatologue|gyneco|gynecologue|sage-femme|pediatre|generaliste|psy|psychologue|psychiatre|psychotherapeute|therapie|therapeute|orthophoniste|cardiologue|cardio|orl|urologue|neurologue|rhumatologue|endocrinologue|gastro|allergologue|podologue|infirmier|infirmiere|vaccin|vaccination|depistage|urgences|chimio|dialyse|ivg|planning familial)\b/;
@@ -3726,8 +3794,8 @@
       if (typeof data.left === 'number' && data.left <= 5) toast(data.left ? 'Il te reste ' + data.left + ' demande' + (data.left > 1 ? 's' : '') + ' à l\'assistant IA aujourd\'hui.' : 'C\'était ta dernière demande à l\'assistant IA pour aujourd\'hui.');
     }, function (e) {
       drop();
-      if (e.status === 401) { pro().ok = false; save(); renderPro(); }
-      var why = e.status === 401 ? 'Ton code Pro n\'est plus valide.' : (e.status ? e.message : 'Le serveur Pro ne répond pas.');
+      if (e.status === 401 || e.status === 403) { var pp = pro(); pp.ok = false; pp.session = ''; save(); renderPro(); }
+      var why = e.status ? e.message : 'Le serveur Pro ne répond pas.';
       aiSay(why + ' Je réponds en mode simple :');
       aiHandle(text);
     }).catch(function () {
@@ -4658,6 +4726,7 @@
   render();
   applyAccent();
   // Invitation reçue par lien : on l'affiche d'abord ; un nouvel utilisateur voit ensuite la présentation
+  googleReturn(); // retour de « Continuer avec Google »
   var hadInvite = checkInvite();
   if (!state.settings.onboarded) {
     if (hadInvite) {

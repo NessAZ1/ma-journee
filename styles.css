@@ -455,3 +455,14 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .ai-result{margin:0;font-size:14px;line-height:1.45}
 .ai-typing{align-self:flex-start;color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* « Continuer avec Google » (couleurs et forme recommandées par Google) */
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1px solid #747775;background:#fff;color:#1f1f1f;font:500 15px/1.2 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+.gbtn:hover{background:#f6f8fc}
+.gbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gbtn svg{flex:0 0 auto}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gbtn{background:#131314;border-color:#8e918f;color:#e3e3e3}}
+:root[data-theme="dark"] .gbtn{background:#131314;border-color:#8e918f;color:#e3e3e3}
+.pro-signed{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--ink)}
+.pro-signed span{overflow-wrap:anywhere}
+#proCodeBox[open]{display:flex;flex-direction:column;gap:8px}

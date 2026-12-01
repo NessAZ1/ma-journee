@@ -1,3 +1,7 @@
-// Adresse du serveur Ma Journée Pro (assistant IA, rappels même app fermée).
-// Vide : l'app fonctionne en mode simple et le bloc Pro n'apparaît pas.
-self.MJ_CONFIG = { apiUrl: 'https://ma-journee-api.ma-journee-api.workers.dev' };
+// Ma Journée Pro (assistant IA, rappels même app fermée).
+// apiUrl : adresse du serveur Pro. Vide : l'app fonctionne en mode simple et le bloc Pro n'apparaît pas.
+// googleClientId : identifiant public Google pour « Continuer avec Google ». Vide : seul le code d'accès est proposé.
+self.MJ_CONFIG = {
+  apiUrl: 'https://ma-journee-api.ma-journee-api.workers.dev',
+  googleClientId: '419936491143-5jpo0sij5hmp6cfbijsup7v9sscug298.apps.googleusercontent.com'
+};
