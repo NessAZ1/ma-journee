@@ -231,6 +231,16 @@
           <span id="proWho"></span>
           <button type="button" class="link-btn" id="proSignOut">Se déconnecter</button>
         </div>
+        <div id="proOffer" class="pro-offer" hidden>
+          <p class="pro-price"><strong>7 jours gratuits</strong>, puis 4,99 € par mois. Sans engagement.</p>
+          <button type="button" class="btn primary block" id="proBuyMonth">Essayer 7 jours gratuits</button>
+          <button type="button" class="btn block" id="proBuyYear">Ou 39 € par an (soit 3,25 € par mois)</button>
+          <small class="hint">Paiement sécurisé par Stripe : Ma Journée ne voit jamais ta carte. Tu arrêtes quand tu veux.</small>
+        </div>
+        <div id="proPlan" class="pro-plan" hidden>
+          <span id="proPlanText"></span>
+          <button type="button" class="link-btn" id="proManage">Gérer mon abonnement</button>
+        </div>
       </div>
       <details id="proCodeBox">
         <summary>J'ai un code d'accès</summary>
@@ -330,7 +340,7 @@
 
     <div class="box">
       <h2>Mes données</h2>
-      <p class="privacy">Vos rendez-vous restent sur ce téléphone. Pas de compte, pas de serveur : seuls les noms de lieux recherchés sont envoyés à OpenStreetMap.</p>
+      <p class="privacy">Vos rendez-vous restent sur ce téléphone. Sans Pro, aucun compte ni serveur : seuls les lieux recherchés sont envoyés aux services de cartes. Avec Pro, voyez « Ce qui passe par le serveur » plus haut.</p>
       <p class="hint">Faites une sauvegarde de temps en temps : elle vous permet de changer de téléphone ou de tout récupérer si le navigateur efface ses données.</p>
       <div class="grid2">
         <button type="button" class="btn" id="backupBtn">Sauvegarder</button>
@@ -355,6 +365,7 @@
         </div>
       </div>
     </div>
+    <p class="legal-links"><a href="decouvrir.html">Découvrir Ma Journée Pro</a> · <a href="legal/cgv.html">Conditions</a> · <a href="legal/confidentialite.html">Confidentialité</a> · <a href="legal/mentions-legales.html">Mentions légales</a></p>
   </section>
 
   <nav class="tabs" aria-label="Navigation principale">

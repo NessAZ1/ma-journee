@@ -3617,11 +3617,20 @@
     $('#proCodeBox').hidden = signed;
     if (!gid) $('#proCodeBox').open = true;
     if (document.activeElement !== $('#proCode')) $('#proCode').value = p.session ? '' : (p.code || '');
+    // Connecté·e sans Pro : l'offre d'essai ; abonné·e : l'état de l'abonnement et « Gérer »
+    var links = stripeLinks(), canBuy = !!(signed && !p.ok && links.monthly);
+    $('#proOffer').hidden = !canBuy;
+    $('#proBuyYear').hidden = !links.yearly;
+    var plan = p.ok && p.session ? planText(p.plan) : '';
+    $('#proPlan').hidden = !plan;
+    $('#proPlanText').textContent = plan;
+    $('#proManage').hidden = !(links.portal && p.plan && p.plan.status && ['offert', 'code'].indexOf(p.plan.status) < 0);
     $('#proAI').checked = !!p.ai; $('#proAI').disabled = !p.ok;
     $('#proMask').checked = p.mask !== false;
     $('#proPush').checked = !!p.push; $('#proPush').disabled = !p.ok || !pushOk;
     $('#proPushTest').hidden = !(p.ok && p.push);
-    var st = !p.ok ? (gid ? 'Connecte-toi avec Google pour activer l\'assistant IA et les rappels même app fermée.' : 'Entre ton code Pro pour activer l\'assistant IA et les rappels même app fermée.')
+    var st = !p.ok ? (signed ? (canBuy ? 'Essaie Ma Journée Pro : l\'assistant IA qui comprend tes phrases et les rappels même app fermée.' : 'Ton compte est connecté, mais n\'a pas encore Pro. L\'abonnement arrive très bientôt.')
+      : (gid ? 'Connecte-toi avec Google pour essayer l\'assistant IA et les rappels même app fermée.' : 'Entre ton code Pro pour activer l\'assistant IA et les rappels même app fermée.'))
       : 'Pro activé' + (p.ai ? ' : l\'assistant IA comprend tes demandes.' : '.');
     if (p.ok && !pushOk) st += /iPhone|iPad|iPod/.test(navigator.userAgent) ? ' Pour les rappels app fermée sur iPhone, ajoute d\'abord l\'app à l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil) et ouvre-la depuis là.' : ' Ce navigateur ne permet pas les rappels app fermée.';
     else if (p.ok && p.push) st += ' Rappels de départ actifs, même app fermée.';
@@ -3647,7 +3656,7 @@
     }).then(function () { save(); btn.disabled = false; btn.textContent = 'Valider'; renderPro(); aiRender(); });
   });
   $('#proAI').addEventListener('change', function () {
-    pro().ai = this.checked; save(); renderPro();
+    pro().ai = this.checked; pro().aiOff = !this.checked; save(); renderPro();
     toast(this.checked ? 'Assistant IA activé.' : 'Assistant IA désactivé : tes demandes sont comprises sur ton téléphone.');
   });
   $('#proMask').addEventListener('change', function () { pro().mask = this.checked; save(); });
@@ -3681,11 +3690,11 @@
     var p = pro();
     toast('Connexion avec Google…');
     proFetch('/auth/google', { id_token: q.get('id_token'), nonce: saved.nonce }).then(function (d) {
-      var first = !p.ok;
-      p.session = d.session; p.email = d.email; p.name = d.name || ''; p.code = ''; p.ok = true;
-      if (first) p.ai = !!d.ai;
+      p.session = d.session; p.email = d.email; p.name = d.name || ''; p.id = d.id || ''; p.code = '';
+      proSetStatus(d);
       save(); go('settings'); renderPro(); aiRender();
-      toast((p.name ? 'Bienvenue ' + p.name + ' : ' : '') + 'Ma Journée Pro est activé.');
+      var hi = p.name ? 'Bienvenue ' + p.name + ' ' : 'Bienvenue ';
+      toast(p.ok ? hi + ': Ma Journée Pro est activé.' : hi + '! Tu peux essayer Ma Journée Pro gratuitement.');
     }, function (e) {
       go('settings'); renderPro();
       toast(e.status ? e.message : 'Le serveur Pro ne répond pas : réessaie dans un instant.');
@@ -3701,6 +3710,78 @@
   }
   $('#proGoogleBtn').addEventListener('click', googleStart);
   $('#proSignOut').addEventListener('click', googleSignOut);
+
+  // ---------- Abonnement Pro (Stripe) ----------
+  // Les liens de paiement Stripe sont publics (config.js). On y ajoute l'identifiant Google de la personne :
+  // Stripe le renvoie au serveur, qui active Pro tout seul. L'app ne voit jamais de carte bancaire.
+  function stripeLinks() {
+    var s = (self.MJ_CONFIG && self.MJ_CONFIG.stripe) || {};
+    try { var o = JSON.parse(localStorage.getItem('mj.stripe') || 'null'); if (o) s = o; } catch (e) { /* pas de réglage local */ }
+    return s;
+  }
+  function proSetStatus(d) {
+    var p = pro(), was = !!p.ok;
+    p.ok = !!d.pro; p.plan = d.plan || null;
+    if (d.id) p.id = d.id;
+    if (p.ok && !was && !p.aiOff) p.ai = !!d.ai; // l'assistant IA s'allume à l'activation de Pro
+  }
+  function planText(plan) {
+    if (!plan || !plan.status) return '';
+    var d = plan.until ? new Date(plan.until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
+    if (plan.status === 'offert') return 'Ma Journée Pro t\'est offert.';
+    if (plan.status === 'code') return '';
+    if (plan.cancelAtEnd) return d ? 'Abonnement arrêté : Pro reste actif jusqu\'au ' + d + '.' : 'Abonnement arrêté.';
+    if (plan.status === 'trialing') return d ? 'Essai gratuit jusqu\'au ' + d + ', puis l\'abonnement démarre.' : 'Essai gratuit en cours.';
+    if (plan.status === 'past_due') return 'Paiement en attente : mets ta carte à jour dans « Gérer mon abonnement ».';
+    if (plan.status === 'active') return d ? 'Abonnement actif, renouvelé le ' + d + '.' : 'Abonnement actif.';
+    return '';
+  }
+  function proBuy(kind) {
+    var p = pro(), link = stripeLinks()[kind];
+    if (!link || !p.session || !p.id) { toast('L\'abonnement n\'est pas encore disponible : réessaie bientôt.'); return; }
+    var u = new URL(link);
+    u.searchParams.set('client_reference_id', p.id);
+    if (p.email) u.searchParams.set('prefilled_email', p.email);
+    location.assign(u.toString());
+  }
+  function proManage() {
+    var link = stripeLinks().portal, p = pro();
+    if (!link) { toast('La gestion de l\'abonnement arrive bientôt.'); return; }
+    var u = new URL(link);
+    if (p.email) u.searchParams.set('prefilled_email', p.email);
+    location.assign(u.toString());
+  }
+  // État du compte (abonnement, essai, résiliation) demandé au serveur
+  function proRefresh() {
+    var p = pro();
+    if (!proUrl() || !p.session) return Promise.resolve(null);
+    return proFetch('/check', {}).then(function (d) {
+      proSetStatus(d); save(); renderPro(); aiRender();
+      return d;
+    }, function (e) {
+      if (e.status === 401) { p.session = ''; p.ok = false; save(); renderPro(); }
+      return null;
+    });
+  }
+  // Retour du paiement Stripe (?abonnement=ok) : l'activation arrive par le serveur en quelques secondes
+  function subscriptionReturn() {
+    if (new URLSearchParams(location.search).get('abonnement') !== 'ok') return false;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* adresse inchangée */ }
+    go('settings');
+    toast('Merci ! J\'active ton abonnement…');
+    var tries = 0;
+    (function poll() {
+      proRefresh().then(function () {
+        if (pro().ok) { toast('Ma Journée Pro est activé. Bienvenue !'); buzz(30); return; }
+        if (++tries < 16) setTimeout(poll, 2500);
+        else toast('Paiement bien reçu : l\'activation peut prendre une minute. Rouvre l\'app dans un instant.');
+      });
+    })();
+    return true;
+  }
+  $('#proBuyMonth').addEventListener('click', function () { proBuy('monthly'); });
+  $('#proBuyYear').addEventListener('click', function () { proBuy('yearly'); });
+  $('#proManage').addEventListener('click', proManage);
 
   // ---------- Ce que l'IA reçoit : le planning des 7 prochains jours, sans numéros ni adresses ----------
   var MED_RE = /\b(medecin|medical|medicale|docteur|dr|doctolib|dentiste|orthodontiste|hopital|clinique|radio|radiologie|irm|scanner|echographie|echo|mammographie|prise de sang|bilan sanguin|laboratoire|labo|analyses?|kine|kinesitherapeute|osteo|osteopathe|ophtalmo|ophtalmologue|orthoptiste|dermato|dermatologue|gyneco|gynecologue|sage-femme|pediatre|generaliste|psy|psychologue|psychiatre|psychotherapeute|therapie|therapeute|orthophoniste|cardiologue|cardio|orl|urologue|neurologue|rhumatologue|endocrinologue|gastro|allergologue|podologue|infirmier|infirmiere|vaccin|vaccination|depistage|urgences|chimio|dialyse|ivg|planning familial)\b/;
@@ -3794,7 +3875,7 @@
       if (typeof data.left === 'number' && data.left <= 5) toast(data.left ? 'Il te reste ' + data.left + ' demande' + (data.left > 1 ? 's' : '') + ' à l\'assistant IA aujourd\'hui.' : 'C\'était ta dernière demande à l\'assistant IA pour aujourd\'hui.');
     }, function (e) {
       drop();
-      if (e.status === 401 || e.status === 403) { var pp = pro(); pp.ok = false; pp.session = ''; save(); renderPro(); }
+      if (e.status === 401 || e.status === 403) { var pp = pro(); pp.ok = false; if (e.status === 401) pp.session = ''; save(); renderPro(); }
       var why = e.status ? e.message : 'Le serveur Pro ne répond pas.';
       aiSay(why + ' Je réponds en mode simple :');
       aiHandle(text);
@@ -4726,7 +4807,13 @@
   render();
   applyAccent();
   // Invitation reçue par lien : on l'affiche d'abord ; un nouvel utilisateur voit ensuite la présentation
-  googleReturn(); // retour de « Continuer avec Google »
+  // Retours de Google ou du paiement ; sinon, l'état de l'abonnement est rafraîchi en silence
+  var fromGoogle = googleReturn(), fromPayment = subscriptionReturn();
+  if (!fromGoogle && !fromPayment) proRefresh();
+  if (location.hash === '#pro') { // lien « Passer à Pro » depuis la page de présentation
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    go('settings');
+  }
   var hadInvite = checkInvite();
   if (!state.settings.onboarded) {
     if (hadInvite) {

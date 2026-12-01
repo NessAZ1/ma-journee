@@ -1,0 +1,40 @@
+/* Pages annexes de Ma Journée : présentation et pages légales */
+:root{
+  --bg:#F4F5F8; --card:#FFFFFF; --sunk:#EEF0F4; --ink:#14161B; --muted:#4F5562; --line:#E1E4EA;
+  --accent:#2347C6; --accent-hover:#1A3596; --accent-soft:#EEF2FD; --on-accent:#FFFFFF;
+  --todo:#FFF1B8; --todo-ink:#5C4300; --ok:#14532D; --ok-bg:#E9F5EE;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1115; --card:#181B22; --sunk:#12151B; --ink:#ECEEF3; --muted:#A3A9B6; --line:#2A2F3A;
+    --accent:#8AA6FF; --accent-hover:#AFC2FF; --accent-soft:#1A2240; --on-accent:#0F1115;
+    --todo:#3B3112; --todo-ink:#FFE08A; --ok:#9BE8C6; --ok-bg:#10291F;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1115; --card:#181B22; --sunk:#12151B; --ink:#ECEEF3; --muted:#A3A9B6; --line:#2A2F3A;
+  --accent:#8AA6FF; --accent-hover:#AFC2FF; --accent-soft:#1A2240; --on-accent:#0F1115;
+  --todo:#3B3112; --todo-ink:#FFE08A; --ok:#9BE8C6; --ok-bg:#10291F;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.6}
+a{color:var(--accent)}
+a:hover{color:var(--accent-hover)}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+.back{display:inline-block;margin-bottom:20px;font-weight:600;text-decoration:none}
+h1{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:32px;line-height:1.15;margin:0 0 8px;text-wrap:balance}
+h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:21px;line-height:1.25;margin:32px 0 8px}
+h3{font-size:17px;margin:20px 0 4px}
+p,li{max-width:68ch}
+ul{padding-left:20px}
+.updated{color:var(--muted);font-size:14px;margin:0 0 20px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;color:var(--muted);font-size:14px}
+mark.todo{background:var(--todo);color:var(--todo-ink);padding:1px 5px;border-radius:5px}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+footer a{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{background:var(--accent-hover);color:var(--on-accent)}

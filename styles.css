@@ -466,3 +466,10 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .pro-signed{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--ink)}
 .pro-signed span{overflow-wrap:anywhere}
 #proCodeBox[open]{display:flex;flex-direction:column;gap:8px}
+
+/* Offre Pro et abonnement */
+.pro-offer{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--sunk)}
+.pro-price{margin:0;font-size:15px;color:var(--ink)}
+.pro-plan{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--ink)}
+.legal-links{margin:8px 4px 24px;font-size:13px;line-height:1.8;color:var(--muted);text-align:center}
+.legal-links a{color:var(--muted)}

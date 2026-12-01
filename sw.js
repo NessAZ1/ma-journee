@@ -1,5 +1,5 @@
 // Garde l'app utilisable hors connexion (réseau d'abord, copie locale si pas de réseau)
-var CACHE = 'ma-journee-v17';
+var CACHE = 'ma-journee-v18';
 var SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', function (e) {
